@@ -184,6 +184,9 @@ impl EditableComboBox {
                                         .fill(ui.visuals().widgets.hovered.weak_bg_fill);
                                 }
                                 let select_resp = ui.add(button);
+                                if is_cursor {
+                                    select_resp.scroll_to_me(None);
+                                }
                                 if select_resp.clicked()
                                     || (is_cursor
                                         && ui.input(|input| input.key_pressed(egui::Key::Enter)))
