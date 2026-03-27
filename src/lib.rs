@@ -137,7 +137,11 @@ impl EditableComboBox {
             // reset cursor position to the first option.
             .unwrap_or(CursorPos { source_index: 0 });
 
-        move_cursor_pos(ui.ctx(), &mut cursor_pos, &filtered);
+        // Keep track of initial panel open, filtering, or keyboard motion, we
+        // then scroll the newly selected result into view.
+        let mut cursor_changed = text_resp.changed() || text_resp.gained_focus();
+        cursor_changed |= move_cursor_pos(ui.ctx(), &mut cursor_pos, &filtered);
+
         store_cursor_pos(ui.ctx(), self.id_salt, cursor_pos.clone());
 
         // Display cursor position as the smallest index greater than or equal to the current
@@ -149,6 +153,16 @@ impl EditableComboBox {
         {
             cursor_filtered_index = prev;
         }
+
+        // The total spacing between the start of one button element and the
+        // next, minus item_spacing.
+        // FIXME: This breaks down if thee user's `IntoAtoms` implementation is
+        // larger than standard button text!
+        let row_height_sans_spacing =
+            // The size of the text or the minimum size of a button, whichever is larger
+            ui.style().spacing.interact_size.y.max(ui.text_style_height(&TextStyle::Button))
+            // Plus buttons contain internal padding:
+            + ui.spacing().button_padding.y.round() * 2.0;
 
         let mut changed = false;
         Popup::new(
@@ -163,9 +177,29 @@ impl EditableComboBox {
                 .max_height(ui.spacing().combo_height)
                 .show_rows(
                     ui,
-                    ui.text_style_height(&TextStyle::Body),
+                    row_height_sans_spacing,
                     filtered.len(),
                     |ui, range| {
+                        // Scroll to the cursor, if it changed.
+                        if cursor_changed {
+                            // Calculate the rectangle of where the selected element *would* be.
+                            let selected_relative_y =
+                                // Where the `range.start`th button goes..
+                                ui.next_widget_position().y
+                                // ..plus how many elements before/after that button our cursor is..
+                                + (cursor_filtered_index as f32 - range.start as f32)
+                                // ..times the total size of each element, with spacing.
+                                * (row_height_sans_spacing + ui.spacing().item_spacing.y);
+                            // Then scroll that into view.
+                            ui.scroll_to_rect(
+                                egui::Rect::from_min_size(
+                                    egui::pos2(0.0, selected_relative_y),
+                                    egui::vec2(text_resp.rect.width(), row_height_sans_spacing),
+                                ),
+                                None,
+                            );
+                        }
+
                         ui.set_min_width(text_resp.rect.width());
                         ui.style_mut().wrap_mode = Some(TextWrapMode::Extend);
                         ui.with_layout(Layout::top_down_justified(Align::Min), |ui| {
@@ -236,12 +270,13 @@ struct DisplayedOption<Opt> {
 struct CursorPos {
     source_index: usize,
 }
-
+/// Handle keyboard-based navigation of the combobox. Returns `true` if keyboard
+/// motion was attempted, regardless of if it succeeded.
 fn move_cursor_pos<Opt>(
     ctx: &egui::Context,
     cursor_pos: &mut CursorPos,
     displayed_options: &[DisplayedOption<Opt>],
-) {
+) -> bool {
     enum Motion {
         Home,
         End,
@@ -259,7 +294,7 @@ fn move_cursor_pos<Opt>(
         .into_iter()
         .find_map(|(motion, key)| if input.key_pressed(key) { Some(motion) } else { None })
     }) else {
-        return;
+        return false;
     };
 
     match motion {
@@ -294,6 +329,7 @@ fn move_cursor_pos<Opt>(
             }
         }
     }
+    true
 }
 
 #[derive(Hash)]
