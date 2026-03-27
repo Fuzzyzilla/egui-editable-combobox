@@ -176,6 +176,7 @@ impl EditableComboBox {
             ScrollArea::vertical()
                 .id_salt(Ids::Scroll)
                 .max_height(ui.spacing().combo_height)
+                .min_scrolled_height(ui.spacing().combo_height)
                 .show_rows(
                     ui,
                     row_height_sans_spacing,
