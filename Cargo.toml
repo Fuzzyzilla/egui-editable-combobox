@@ -10,9 +10,9 @@ repository = "https://github.com/SOF3/egui-editable-combobox"
 keywords = ["egui", "gui", "imgui"]
 
 [dependencies]
-egui = { version = "0.33.3", default-features = false }
+egui = { version = "0.34.0", default-features = false }
 
 [dev-dependencies]
-eframe = "0.33.3"
-egui = "0.33.3"
+eframe = "0.34.0"
+egui = "0.34.0"
 strum = { version = "0.27.2", features = ["derive"] }

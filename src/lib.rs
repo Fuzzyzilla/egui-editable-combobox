@@ -61,8 +61,9 @@ impl EditableComboBox {
         Opt: ValueOption<V>,
     {
         let hint = value.to_editable();
-        let mut text = load_text_buf(ui.ctx(), self.id_salt, value);
-        let mut text_resp = TextEdit::singleline(&mut text).hint_text(&hint).show(ui).response;
+        let mut text = load_text_buf(ui, self.id_salt, value);
+        let mut text_resp =
+            TextEdit::singleline(&mut text).hint_text(&hint).show(ui).response.response;
 
         if !text_resp.has_focus() && !text_resp.lost_focus() {
             // Check that text buffer is consistent with the given value
@@ -71,11 +72,11 @@ impl EditableComboBox {
             if text != hint {
                 text = hint;
 
-                ui.ctx().request_repaint(); // repaint to apply text changes
+                ui.request_repaint(); // repaint to apply text changes
             }
         } else if text_resp.gained_focus() {
             text.clear();
-            ui.ctx().request_repaint(); // repaint to apply text changes
+            ui.request_repaint(); // repaint to apply text changes
         }
 
         if text_resp.has_focus() || text_resp.lost_focus() {
@@ -84,10 +85,10 @@ impl EditableComboBox {
                 text_resp.mark_changed();
             }
         } else {
-            self.forget_popup_state(ui.ctx());
+            self.forget_popup_state(ui);
         }
 
-        store_text_buf(ui.ctx(), self.id_salt, text);
+        store_text_buf(ui, self.id_salt, text);
 
         text_resp
     }
@@ -132,13 +133,13 @@ impl EditableComboBox {
 
         let mut cursor_pos = default_cursor_pos
             // Try to load the previous cursor position.
-            .or_else(|| load_cursor_pos(ui.ctx(), self.id_salt))
+            .or_else(|| load_cursor_pos(ui, self.id_salt))
             // If the previous selected value is no longer an available option,
             // reset cursor position to the first option.
             .unwrap_or(CursorPos { source_index: 0 });
 
-        move_cursor_pos(ui.ctx(), &mut cursor_pos, &filtered);
-        store_cursor_pos(ui.ctx(), self.id_salt, cursor_pos.clone());
+        move_cursor_pos(ui, &mut cursor_pos, &filtered);
+        store_cursor_pos(ui, self.id_salt, cursor_pos.clone());
 
         // Display cursor position as the smallest index greater than or equal to the current
         // cursor position, or clamp to the last one (if any) if beyond the end.
